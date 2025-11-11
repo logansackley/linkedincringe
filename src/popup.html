@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinkedIn Filter</title>
+    <style>
+      body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 12px; width: 240px }
+      button { padding: 6px 10px }
+      .row { display:flex; align-items:center; justify-content:space-between }
+    </style>
+  </head>
+  <body>
+    <h3>LinkedIn Filter</h3>
+    <div class="row">
+      <label>
+        <input id="enabled" type="checkbox" /> Enabled
+      </label>
+      <span id="kw-count">0 kws</span>
+    </div>
+    <div style="margin-top:8px">
+      <button id="open-options">Open Options</button>
+    </div>
+
+    <script src="../src/utils.js"></script>
+    <script src="src/popup.js"></script>
+  </body>
+</html>

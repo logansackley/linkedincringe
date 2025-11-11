@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinkedIn Filter — Options</title>
+    <style>
+      body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+      input[type=text] { width: 60%; padding: 6px; }
+      button { padding: 6px 10px; margin-left: 6px }
+      ul { padding-left: 18px }
+      li { margin: 6px 0 }
+      .row { display:flex; align-items:center; }
+    </style>
+  </head>
+  <body>
+    <h1>LinkedIn Filter — Options</h1>
+    <div>
+      <label>
+        <input id="enabled" type="checkbox" /> Enable filtering
+      </label>
+    </div>
+    <section>
+      <h2>Keywords</h2>
+      <p>Add keywords (one at a time). Matching is case-insensitive.</p>
+      <div class="row">
+        <input id="kw-input" type="text" placeholder="e.g. hiring, remote, manager" />
+        <button id="add-kw">Add</button>
+      </div>
+      <ul id="kw-list"></ul>
+    </section>
+    <p>
+      Changes persist automatically. Stored locally in your browser only.
+    </p>
+    <script src="../src/utils.js"></script>
+    <script src="src/options.js"></script>
+  </body>
+</html>
