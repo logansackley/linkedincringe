@@ -13,12 +13,15 @@
   // Use helper functions from utils.js (attached to window._lf_utils)
   const { matchesKeywords } = window._lf_utils || {};
 
+  let mode = 'blur'; // 'blur' or 'remove'
+
   async function readSettings() {
     return new Promise(resolve => {
-      chrome.storage.local.get([STORAGE_KEYS.KEYWORDS, STORAGE_KEYS.ENABLED], result => {
+      chrome.storage.local.get([STORAGE_KEYS.KEYWORDS, STORAGE_KEYS.ENABLED, 'mode'], result => {
         const keywords = Array.isArray(result[STORAGE_KEYS.KEYWORDS]) ? result[STORAGE_KEYS.KEYWORDS] : [];
         const en = typeof result[STORAGE_KEYS.ENABLED] === 'boolean' ? result[STORAGE_KEYS.ENABLED] : true;
-        resolve({ keywords, enabled: en });
+        mode = result.mode || 'blur';
+        resolve({ keywords, enabled: en, mode });
       });
     });
   }
@@ -136,6 +139,24 @@
     if (options.clearManual && item.dataset.lfManualUnblur) delete item.dataset.lfManualUnblur;
   }
 
+  // When mode is 'remove', hide items via display:none but remember previous display to restore later
+  function removeItem(item) {
+    if (!item) return;
+    // don't remove if manually unblurred marker exists
+    if (item.dataset.lfManualUnblur === '1') return;
+    item.dataset.lfRemoved = '1';
+    item._lf_originalDisplay = item.style.display || '';
+    item.style.display = 'none';
+  }
+
+  function restoreRemoved(item) {
+    if (!item) return;
+    if (item.dataset.lfRemoved) delete item.dataset.lfRemoved;
+    if (item._lf_originalDisplay !== undefined) item.style.display = item._lf_originalDisplay;
+    else item.style.removeProperty('display');
+    item._lf_originalDisplay = null;
+  }
+
   function applyFiltering(keywords, en) {
     try {
       const items = findFeedItems();
@@ -144,13 +165,19 @@
         // Skip items we have hidden via another reason
         const text = item.innerText || item.textContent || '';
         const shouldHide = en && matchesKeywords && matchesKeywords(text, keywords);
-        if (shouldHide) blurItem(item);
-        else if (item.dataset.lfHidden === '1') unblurItem(item, { clearManual: true });
+        if (shouldHide) {
+          if (mode === 'remove') removeItem(item);
+          else blurItem(item);
+        } else {
+          // if item was blurred, unblur; if removed, restore
+          if (item.dataset.lfHidden === '1') unblurItem(item, { clearManual: true });
+          if (item.dataset.lfRemoved === '1') restoreRemoved(item);
+        }
       });
       // Update blurred count in storage so popup can show it
       try {
-        const blurredCount = findFeedItems().filter(i => i.dataset && i.dataset.lfHidden === '1').length;
-        chrome.storage.local.set({ blurredCount });
+  const hiddenCount = findFeedItems().filter(i => i.dataset && (i.dataset.lfHidden === '1' || i.dataset.lfRemoved === '1')).length;
+  chrome.storage.local.set({ blurredCount: hiddenCount });
       } catch { /* best-effort */ }
       // reposition overlays in case LinkedIn moved items
       try {
@@ -175,6 +202,10 @@
     }
     if (STORAGE_KEYS.ENABLED in changes) {
       enabled = !!changes[STORAGE_KEYS.ENABLED].newValue;
+      changed = true;
+    }
+    if ('mode' in changes) {
+      mode = changes.mode.newValue || 'blur';
       changed = true;
     }
     if (changed) scheduleFiltering(lastKeywords, enabled);

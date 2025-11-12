@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "LinkedIn Filter",
+  "name": "LinkedIn Cringe Blocker",
   "version": "0.1.0",
   "description": "Hide LinkedIn feed posts matching user-provided keywords.",
   "icons": {
-    "16": "icons/icon-16.svg",
-    "48": "icons/icon-48.svg",
-    "128": "icons/icon-128.svg"
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   },
   "permissions": [
     "storage",
@@ -18,7 +18,7 @@
   ],
   "action": {
     "default_popup": "src/popup.html",
-    "default_icon": "icons/icon-48.svg"
+    "default_icon": "icons/icon-48.png"
   },
   "background": {
     "service_worker": "src/service_worker.js"

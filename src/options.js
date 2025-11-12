@@ -42,6 +42,8 @@
   const addBtn = document.getElementById('add-kw');
   const kwList = document.getElementById('kw-list');
   const enabledCheckbox = document.getElementById('enabled');
+  const modeBlurRadio = document.getElementById('mode-blur');
+  const modeRemoveRadio = document.getElementById('mode-remove');
 
   function renderKeywords(keywords) {
     kwList.innerHTML = '';
@@ -90,10 +92,26 @@
     saveEnabled(enabledCheckbox.checked);
   });
 
+  if (modeBlurRadio) modeBlurRadio.addEventListener('change', () => {
+    if (modeBlurRadio.checked) {
+      chrome.storage.local.set({ mode: 'blur' });
+      notifyRunFilter();
+    }
+  });
+  if (modeRemoveRadio) modeRemoveRadio.addEventListener('change', () => {
+    if (modeRemoveRadio.checked) {
+      chrome.storage.local.set({ mode: 'remove' });
+      notifyRunFilter();
+    }
+  });
+
   // init
-  chrome.storage.local.get([STORAGE_KEYS.KEYWORDS, STORAGE_KEYS.ENABLED], result => {
+  chrome.storage.local.get([STORAGE_KEYS.KEYWORDS, STORAGE_KEYS.ENABLED, 'mode'], result => {
     const arr = Array.isArray(result[STORAGE_KEYS.KEYWORDS]) ? result[STORAGE_KEYS.KEYWORDS] : [];
     renderKeywords(arr);
     enabledCheckbox.checked = typeof result[STORAGE_KEYS.ENABLED] === 'boolean' ? result[STORAGE_KEYS.ENABLED] : true;
+    const mode = result.mode || 'blur';
+    if (modeBlurRadio) modeBlurRadio.checked = mode === 'blur';
+    if (modeRemoveRadio) modeRemoveRadio.checked = mode === 'remove';
   });
 })();

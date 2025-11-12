@@ -10,6 +10,8 @@
   const kwList = document.getElementById('kw-list');
   const blurCountEl = document.getElementById('blur-count');
   const tabStatus = document.getElementById('tab-status');
+  const modeBlurRadio = document.getElementById('mode-blur');
+  const modeRemoveRadio = document.getElementById('mode-remove');
 
   function notifyRunFilter() {
     try {
@@ -65,7 +67,7 @@
       rm.addEventListener('click', () => {
         keywords.splice(idx, 1);
         chrome.storage.local.set({ [STORAGE_KEYS.KEYWORDS]: keywords });
-        chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {});
+        notifyRunFilter();
         renderKeywords(keywords);
         kwCount.textContent = `${keywords.length} kws`;
       });
@@ -97,6 +99,9 @@
     // show blurred count if present
     const bc = typeof result.blurredCount === 'number' ? result.blurredCount : 0;
     if (blurCountEl) blurCountEl.textContent = `${bc} blurred`;
+    const mode = result.mode || 'blur';
+    if (modeBlurRadio) modeBlurRadio.checked = mode === 'blur';
+    if (modeRemoveRadio) modeRemoveRadio.checked = mode === 'remove';
   });
 
   // indicate whether active tab is LinkedIn
@@ -122,6 +127,20 @@
   // update when active tab changes or is updated while popup is open
   if (chrome.tabs && chrome.tabs.onActivated) chrome.tabs.onActivated.addListener(updateTabStatus);
   if (chrome.tabs && chrome.tabs.onUpdated) chrome.tabs.onUpdated.addListener(updateTabStatus);
+
+  // mode change handlers (popup)
+  if (modeBlurRadio) modeBlurRadio.addEventListener('change', () => {
+    if (modeBlurRadio.checked) {
+      chrome.storage.local.set({ mode: 'blur' });
+      notifyRunFilter();
+    }
+  });
+  if (modeRemoveRadio) modeRemoveRadio.addEventListener('change', () => {
+    if (modeRemoveRadio.checked) {
+      chrome.storage.local.set({ mode: 'remove' });
+      notifyRunFilter();
+    }
+  });
 
   // reflect changes made in options page while popup is open
   chrome.storage.onChanged.addListener(changes => {
