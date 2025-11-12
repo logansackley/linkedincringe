@@ -17,17 +17,29 @@
           if (tabs && tabs[0] && tabs[0].id) {
             chrome.tabs.sendMessage(tabs[0].id, { type: 'RUN_FILTER' }, () => {
               if (chrome.runtime && chrome.runtime.lastError) {
-                try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+                try {
+                  chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {
+                    if (chrome.runtime && chrome.runtime.lastError) { /* ignore */ }
+                  });
+                } catch (_) { /* ignore */ }
               }
             });
             return;
           }
-          try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+          try {
+            chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {
+              if (chrome.runtime && chrome.runtime.lastError) { /* ignore */ }
+            });
+          } catch (_) { /* ignore */ }
         });
         return;
       }
     } catch (_) { /* ignore */ }
-    try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+    try {
+      chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {
+        if (chrome.runtime && chrome.runtime.lastError) { /* ignore */ }
+      });
+    } catch (_) { /* ignore */ }
   }
 
   enabledCheckbox.addEventListener('change', () => {

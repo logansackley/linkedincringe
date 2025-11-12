@@ -13,17 +13,29 @@
             chrome.tabs.sendMessage(tabs[0].id, { type: 'RUN_FILTER' }, () => {
               if (chrome.runtime && chrome.runtime.lastError) {
                 // no content script in tab, notify runtime listeners (best-effort)
-                try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+                try {
+                  chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {
+                    if (chrome.runtime && chrome.runtime.lastError) { /* ignore */ }
+                  });
+                } catch (_) { /* ignore */ }
               }
             });
             return;
           }
-          try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+          try {
+            chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {
+              if (chrome.runtime && chrome.runtime.lastError) { /* ignore */ }
+            });
+          } catch (_) { /* ignore */ }
         });
         return;
       }
     } catch (_) { /* ignore */ }
-    try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+    try {
+      chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {
+        if (chrome.runtime && chrome.runtime.lastError) { /* ignore */ }
+      });
+    } catch (_) { /* ignore */ }
   }
 
   const kwInput = document.getElementById('kw-input');
