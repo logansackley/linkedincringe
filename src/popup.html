@@ -16,13 +16,24 @@
       <label>
         <input id="enabled" type="checkbox" /> Enabled
       </label>
-      <span id="kw-count">0 kws</span>
+      <div style="text-align:right">
+        <div id="kw-count">0 kws</div>
+        <div id="blur-count" style="font-size:12px; color:#666">0 blurred</div>
+      </div>
     </div>
+    <section style="margin-top:8px">
+      <h4 style="margin:8px 0 6px">Keywords</h4>
+      <div style="display:flex; gap:6px; align-items:center">
+        <input id="kw-input" type="text" placeholder="add keyword" style="flex:1; padding:6px" />
+        <button id="add-kw">Add</button>
+      </div>
+      <ul id="kw-list" style="margin-top:6px; max-height:120px; overflow:auto; padding-left:18px"></ul>
+    </section>
     <div style="margin-top:8px">
       <button id="open-options">Open Options</button>
     </div>
 
-    <script src="../src/utils.js"></script>
-    <script src="src/popup.js"></script>
+    <script src="utils.js"></script>
+    <script src="popup.js"></script>
   </body>
 </html>

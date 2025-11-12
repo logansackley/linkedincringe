@@ -16,6 +16,8 @@ function matchesKeywords(text, keywords) {
       const re = new RegExp(`\\b${escapeRegExp(k)}\\b`, 'i');
       return re.test(t) || t.includes(k);
     } catch (e) {
+      // If constructing the regexp fails for any reason, fall back to substring match
+      console.warn('matchesKeywords regexp error', e);
       return t.includes(k);
     }
   });

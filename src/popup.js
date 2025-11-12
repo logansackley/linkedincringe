@@ -1,8 +1,14 @@
+/* global chrome */
+
 (function(){
   const STORAGE_KEYS = { KEYWORDS: 'keywords', ENABLED: 'enabled' };
   const enabledCheckbox = document.getElementById('enabled');
   const kwCount = document.getElementById('kw-count');
   const openOptionsBtn = document.getElementById('open-options');
+  const kwInput = document.getElementById('kw-input');
+  const addBtn = document.getElementById('add-kw');
+  const kwList = document.getElementById('kw-list');
+  const blurCountEl = document.getElementById('blur-count');
 
   enabledCheckbox.addEventListener('change', () => {
     chrome.storage.local.set({ [STORAGE_KEYS.ENABLED]: enabledCheckbox.checked });
@@ -14,11 +20,50 @@
     else window.open(chrome.runtime.getURL('src/options.html'));
   });
 
+  function renderKeywords(keywords) {
+    kwList.innerHTML = '';
+    keywords.forEach((kw, idx) => {
+      const li = document.createElement('li');
+      const txt = document.createElement('span');
+      txt.textContent = kw;
+      const rm = document.createElement('button');
+      rm.textContent = 'Remove';
+      rm.style.marginLeft = '8px';
+      rm.addEventListener('click', () => {
+        keywords.splice(idx, 1);
+        chrome.storage.local.set({ [STORAGE_KEYS.KEYWORDS]: keywords });
+        chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {});
+        renderKeywords(keywords);
+        kwCount.textContent = `${keywords.length} kws`;
+      });
+      li.appendChild(txt);
+      li.appendChild(rm);
+      kwList.appendChild(li);
+    });
+  }
+
+  addBtn.addEventListener('click', () => {
+    const v = kwInput.value && kwInput.value.trim();
+    if (!v) return;
+    chrome.storage.local.get([STORAGE_KEYS.KEYWORDS], result => {
+      const arr = Array.isArray(result[STORAGE_KEYS.KEYWORDS]) ? result[STORAGE_KEYS.KEYWORDS] : [];
+      arr.push(v);
+      chrome.storage.local.set({ [STORAGE_KEYS.KEYWORDS]: arr });
+      chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {});
+      renderKeywords(arr);
+      kwCount.textContent = `${arr.length} kws`;
+      kwInput.value = '';
+    });
+  });
+
   chrome.storage.local.get([STORAGE_KEYS.KEYWORDS, STORAGE_KEYS.ENABLED], result => {
     const arr = Array.isArray(result[STORAGE_KEYS.KEYWORDS]) ? result[STORAGE_KEYS.KEYWORDS] : [];
     const en = typeof result[STORAGE_KEYS.ENABLED] === 'boolean' ? result[STORAGE_KEYS.ENABLED] : true;
     kwCount.textContent = `${arr.length} kws`;
     enabledCheckbox.checked = en;
+    // show blurred count if present
+    const bc = typeof result.blurredCount === 'number' ? result.blurredCount : 0;
+    if (blurCountEl) blurCountEl.textContent = `${bc} blurred`;
   });
 
   // reflect changes made in options page while popup is open
@@ -29,6 +74,10 @@
     }
     if (STORAGE_KEYS.ENABLED in changes) {
       enabledCheckbox.checked = !!changes[STORAGE_KEYS.ENABLED].newValue;
+    }
+    if ('blurredCount' in changes && blurCountEl) {
+      const val = typeof changes.blurredCount.newValue === 'number' ? changes.blurredCount.newValue : 0;
+      blurCountEl.textContent = `${val} blurred`;
     }
   });
 })();

@@ -1,3 +1,5 @@
+/* global chrome */
+
 (function(){
   const STORAGE_KEYS = { KEYWORDS: 'keywords', ENABLED: 'enabled' };
 

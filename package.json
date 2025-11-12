@@ -1,0 +1,19 @@
+{
+  "name": "linkedin-filter-extension",
+  "version": "1.0.0",
+  "description": "Small Chrome extension (Manifest V3) that hides LinkedIn feed posts matching user-provided keywords.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^16.5.0"
+  }
+}

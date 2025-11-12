@@ -1,5 +1,7 @@
-// Content script: hides LinkedIn feed items containing any user-provided keyword.
+// Content script: blurs LinkedIn feed items containing any user-provided keyword.
 // It reads `keywords` (array) and `enabled` (boolean) from chrome.storage.local
+
+/* global chrome */
 
 (function () {
   const STORAGE_KEYS = { KEYWORDS: 'keywords', ENABLED: 'enabled' };
@@ -9,12 +11,7 @@
   let debounceTimer = null;
 
   // Use helper functions from utils.js (attached to window._lf_utils)
-  const { matchesKeywords } = window._lf_utils || {}
-
-  function log(...args) {
-    // Comment out or remove in production
-    // console.debug('[LinkedIn Filter]', ...args);
-  }
+  const { matchesKeywords } = window._lf_utils || {};
 
   async function readSettings() {
     return new Promise(resolve => {
@@ -35,16 +32,72 @@
     return items;
   }
 
-  function hideItem(item) {
+  // Instead of removing nodes, blur them so structure remains intact
+  function blurItem(item) {
     if (!item) return;
+    // don't re-add overlay if user manually unblurred this post
+    if (item.dataset.lfManualUnblur === '1') return;
     item.dataset.lfHidden = '1';
-    item.style.display = 'none';
+    // save previous styles to restore later
+    item._lf_originalFilter = item.style.filter || '';
+    item._lf_originalOpacity = item.style.opacity || '';
+    // ensure the item can contain absolutely positioned overlay
+    const prevPosition = getComputedStyle(item).position;
+    if (!prevPosition || prevPosition === 'static') {
+      item.style.position = 'relative';
+      item._lf_forceRelative = true;
+    }
+    item.style.filter = 'blur(6px)';
+    item.style.opacity = '0.85';
+
+    // overlay button to allow user to reveal this post
+    if (!item._lf_overlay) {
+      const overlay = document.createElement('div');
+      overlay.className = 'lf-overlay';
+      overlay.style.position = 'absolute';
+      overlay.style.left = '50%';
+      overlay.style.top = '50%';
+      overlay.style.transform = 'translate(-50%, -50%)';
+      overlay.style.background = 'rgba(0,0,0,0.6)';
+      overlay.style.color = 'white';
+      overlay.style.padding = '6px 10px';
+      overlay.style.borderRadius = '6px';
+      overlay.style.cursor = 'pointer';
+      overlay.style.zIndex = '9999';
+      overlay.textContent = 'See post';
+      overlay.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        // mark this post as manually unblurred until next storage change clears it
+        item.dataset.lfManualUnblur = '1';
+        unblurItem(item);
+        // remove overlay
+        if (item._lf_overlay && item._lf_overlay.parentNode) item._lf_overlay.parentNode.removeChild(item._lf_overlay);
+        item._lf_overlay = null;
+      });
+      item._lf_overlay = overlay;
+    try { item.appendChild(overlay); } catch { /* best-effort */ }
+    }
   }
 
-  function showItem(item) {
+  function unblurItem(item) {
     if (!item) return;
     item.dataset.lfHidden = '0';
-    item.style.removeProperty('display');
+    if (item._lf_originalFilter !== undefined) item.style.filter = item._lf_originalFilter;
+    else item.style.removeProperty('filter');
+    if (item._lf_originalOpacity !== undefined) item.style.opacity = item._lf_originalOpacity;
+    else item.style.removeProperty('opacity');
+    // remove overlay if present
+    if (item._lf_overlay && item._lf_overlay.parentNode) {
+      item._lf_overlay.parentNode.removeChild(item._lf_overlay);
+      item._lf_overlay = null;
+    }
+    // if we forced position earlier, remove it
+    if (item._lf_forceRelative) {
+      item.style.removeProperty('position');
+      item._lf_forceRelative = false;
+    }
+    // clear manual unblur flag when unblurring due to re-render
+    if (item.dataset.lfManualUnblur) delete item.dataset.lfManualUnblur;
   }
 
   function applyFiltering(keywords, en) {
@@ -55,9 +108,14 @@
         // Skip items we have hidden via another reason
         const text = item.innerText || item.textContent || '';
         const shouldHide = en && matchesKeywords && matchesKeywords(text, keywords);
-        if (shouldHide) hideItem(item);
-        else if (item.dataset.lfHidden === '1') showItem(item);
+        if (shouldHide) blurItem(item);
+        else if (item.dataset.lfHidden === '1') unblurItem(item);
       });
+      // Update blurred count in storage so popup can show it
+      try {
+        const blurredCount = findFeedItems().filter(i => i.dataset && i.dataset.lfHidden === '1').length;
+        chrome.storage.local.set({ blurredCount });
+      } catch { /* best-effort */ }
     } catch (e) {
       console.error('LinkedIn Filter: applyFiltering error', e);
     }
@@ -94,7 +152,7 @@
     chrome.storage.onChanged.addListener(onStorageChanged);
 
     // Monitor DOM for feed updates (infinite scroll/new posts)
-    const observer = new MutationObserver(mutations => {
+    const observer = new MutationObserver(() => {
       // If many mutations happen quickly, debounce the filtering
       scheduleFiltering(lastKeywords, enabled);
     });
@@ -103,7 +161,8 @@
     const feed = document.querySelector('[data-id="feed"]') || document.querySelector('main') || document.body;
     try {
       observer.observe(feed, { childList: true, subtree: true });
-    } catch (e) {
+    } catch {
+      // older browsers may throw when observing certain nodes; fallback to body
       observer.observe(document.body, { childList: true, subtree: true });
     }
 
