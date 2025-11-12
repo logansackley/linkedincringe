@@ -9,6 +9,7 @@
   const addBtn = document.getElementById('add-kw');
   const kwList = document.getElementById('kw-list');
   const blurCountEl = document.getElementById('blur-count');
+  const tabStatus = document.getElementById('tab-status');
 
   function notifyRunFilter() {
     try {
@@ -97,6 +98,30 @@
     const bc = typeof result.blurredCount === 'number' ? result.blurredCount : 0;
     if (blurCountEl) blurCountEl.textContent = `${bc} blurred`;
   });
+
+  // indicate whether active tab is LinkedIn
+  function updateTabStatus() {
+    try {
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (!tabs || !tabs[0] || !tabs[0].url) {
+          if (tabStatus) tabStatus.textContent = 'No active tab';
+          return;
+        }
+        const url = tabs[0].url;
+        if (/linkedin\.com/.test(url)) {
+          if (tabStatus) tabStatus.textContent = 'Active tab: LinkedIn';
+        } else {
+          if (tabStatus) tabStatus.textContent = 'Active tab: not LinkedIn';
+        }
+      });
+    } catch (e) {
+      if (tabStatus) tabStatus.textContent = 'Tab status unknown';
+    }
+  }
+  updateTabStatus();
+  // update when active tab changes or is updated while popup is open
+  if (chrome.tabs && chrome.tabs.onActivated) chrome.tabs.onActivated.addListener(updateTabStatus);
+  if (chrome.tabs && chrome.tabs.onUpdated) chrome.tabs.onUpdated.addListener(updateTabStatus);
 
   // reflect changes made in options page while popup is open
   chrome.storage.onChanged.addListener(changes => {
