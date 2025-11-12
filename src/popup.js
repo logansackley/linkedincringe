@@ -10,9 +10,29 @@
   const kwList = document.getElementById('kw-list');
   const blurCountEl = document.getElementById('blur-count');
 
+  function notifyRunFilter() {
+    try {
+      if (chrome.tabs && chrome.tabs.query) {
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs && tabs[0] && tabs[0].id) {
+            chrome.tabs.sendMessage(tabs[0].id, { type: 'RUN_FILTER' }, () => {
+              if (chrome.runtime && chrome.runtime.lastError) {
+                try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+              }
+            });
+            return;
+          }
+          try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+        });
+        return;
+      }
+    } catch (_) { /* ignore */ }
+    try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+  }
+
   enabledCheckbox.addEventListener('change', () => {
     chrome.storage.local.set({ [STORAGE_KEYS.ENABLED]: enabledCheckbox.checked });
-    chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {});
+    notifyRunFilter();
   });
 
   openOptionsBtn.addEventListener('click', () => {
@@ -49,7 +69,7 @@
       const arr = Array.isArray(result[STORAGE_KEYS.KEYWORDS]) ? result[STORAGE_KEYS.KEYWORDS] : [];
       arr.push(v);
       chrome.storage.local.set({ [STORAGE_KEYS.KEYWORDS]: arr });
-      chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {});
+      notifyRunFilter();
       renderKeywords(arr);
       kwCount.textContent = `${arr.length} kws`;
       kwInput.value = '';

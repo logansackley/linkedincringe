@@ -3,6 +3,29 @@
 (function(){
   const STORAGE_KEYS = { KEYWORDS: 'keywords', ENABLED: 'enabled' };
 
+  function notifyRunFilter() {
+    // try to message the active tab first (so content script receives it),
+    // fall back to runtime message and always swallow runtime.lastError.
+    try {
+      if (chrome.tabs && chrome.tabs.query) {
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs && tabs[0] && tabs[0].id) {
+            chrome.tabs.sendMessage(tabs[0].id, { type: 'RUN_FILTER' }, () => {
+              if (chrome.runtime && chrome.runtime.lastError) {
+                // no content script in tab, notify runtime listeners (best-effort)
+                try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+              }
+            });
+            return;
+          }
+          try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+        });
+        return;
+      }
+    } catch (_) { /* ignore */ }
+    try { chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {}); } catch (_) { /* ignore */ }
+  }
+
   const kwInput = document.getElementById('kw-input');
   const addBtn = document.getElementById('add-kw');
   const kwList = document.getElementById('kw-list');
@@ -31,12 +54,12 @@
   function saveKeywords(keywords){
     chrome.storage.local.set({ [STORAGE_KEYS.KEYWORDS]: keywords });
     // notify content script to re-run immediately
-    chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {});
+    notifyRunFilter();
   }
 
   function saveEnabled(enabled){
     chrome.storage.local.set({ [STORAGE_KEYS.ENABLED]: enabled });
-    chrome.runtime.sendMessage({ type: 'RUN_FILTER' }, () => {});
+    notifyRunFilter();
   }
 
   addBtn.addEventListener('click', () => {
