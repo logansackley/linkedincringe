@@ -52,34 +52,61 @@
 
     // overlay button to allow user to reveal this post
     if (!item._lf_overlay) {
-      const overlay = document.createElement('div');
-      overlay.className = 'lf-overlay';
-      overlay.style.position = 'absolute';
-      overlay.style.left = '50%';
-      overlay.style.top = '50%';
-      overlay.style.transform = 'translate(-50%, -50%)';
-      overlay.style.background = 'rgba(0,0,0,0.6)';
-      overlay.style.color = 'white';
-      overlay.style.padding = '6px 10px';
-      overlay.style.borderRadius = '6px';
-      overlay.style.cursor = 'pointer';
-      overlay.style.zIndex = '9999';
-      overlay.textContent = 'See post';
-      overlay.addEventListener('click', (ev) => {
+      // create a wrapper that sits over the item but is not a child (so it isn't blurred)
+      const wrapper = document.createElement('div');
+      wrapper.className = 'lf-overlay-wrapper';
+      wrapper.style.position = 'absolute';
+      wrapper.style.pointerEvents = 'auto';
+      wrapper.style.zIndex = '2147483647'; // very high to ensure visibility
+      wrapper.style.display = 'flex';
+      wrapper.style.alignItems = 'center';
+      wrapper.style.justifyContent = 'center';
+      wrapper.style.background = 'transparent';
+
+      const btn = document.createElement('button');
+      btn.className = 'lf-overlay-button';
+      btn.textContent = 'See post';
+      btn.style.background = 'rgba(0,0,0,0.65)';
+      btn.style.color = 'white';
+      btn.style.border = 'none';
+      btn.style.padding = '6px 10px';
+      btn.style.borderRadius = '6px';
+      btn.style.cursor = 'pointer';
+
+      btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         // mark this post as manually unblurred until next storage change clears it
         item.dataset.lfManualUnblur = '1';
-        unblurItem(item);
-        // remove overlay
-        if (item._lf_overlay && item._lf_overlay.parentNode) item._lf_overlay.parentNode.removeChild(item._lf_overlay);
-        item._lf_overlay = null;
+        unblurItem(item, { clearManual: false });
       });
-      item._lf_overlay = overlay;
-    try { item.appendChild(overlay); } catch { /* best-effort */ }
+
+      wrapper.appendChild(btn);
+
+      // position function
+      const positionOverlay = () => {
+        try {
+          const rect = item.getBoundingClientRect();
+          wrapper.style.width = rect.width + 'px';
+          wrapper.style.height = rect.height + 'px';
+          wrapper.style.left = (rect.left + window.scrollX) + 'px';
+          wrapper.style.top = (rect.top + window.scrollY) + 'px';
+        } catch { /* best-effort */ }
+      };
+
+      // store references for cleanup
+      item._lf_overlay = wrapper;
+      item._lf_updateOverlay = positionOverlay;
+
+      // append to body so it is not affected by parent's filter
+      try { document.body.appendChild(wrapper); } catch { /* best-effort */ }
+      positionOverlay();
+      // update position on scroll/resize
+      window.addEventListener('scroll', positionOverlay, { passive: true });
+      window.addEventListener('resize', positionOverlay);
     }
   }
 
-  function unblurItem(item) {
+  function unblurItem(item, options = {}) {
     if (!item) return;
     item.dataset.lfHidden = '0';
     if (item._lf_originalFilter !== undefined) item.style.filter = item._lf_originalFilter;
@@ -87,17 +114,26 @@
     if (item._lf_originalOpacity !== undefined) item.style.opacity = item._lf_originalOpacity;
     else item.style.removeProperty('opacity');
     // remove overlay if present
-    if (item._lf_overlay && item._lf_overlay.parentNode) {
-      item._lf_overlay.parentNode.removeChild(item._lf_overlay);
+    if (item._lf_overlay) {
+      try {
+        if (item._lf_updateOverlay) {
+          window.removeEventListener('scroll', item._lf_updateOverlay);
+          window.removeEventListener('resize', item._lf_updateOverlay);
+        }
+      } catch { /* best-effort */ }
+      try {
+        if (item._lf_overlay.parentNode) item._lf_overlay.parentNode.removeChild(item._lf_overlay);
+      } catch { /* best-effort */ }
       item._lf_overlay = null;
+      item._lf_updateOverlay = null;
     }
     // if we forced position earlier, remove it
     if (item._lf_forceRelative) {
       item.style.removeProperty('position');
       item._lf_forceRelative = false;
     }
-    // clear manual unblur flag when unblurring due to re-render
-    if (item.dataset.lfManualUnblur) delete item.dataset.lfManualUnblur;
+    // clear manual unblur flag when unblurring due to a programmatic re-render
+    if (options.clearManual && item.dataset.lfManualUnblur) delete item.dataset.lfManualUnblur;
   }
 
   function applyFiltering(keywords, en) {
@@ -109,12 +145,16 @@
         const text = item.innerText || item.textContent || '';
         const shouldHide = en && matchesKeywords && matchesKeywords(text, keywords);
         if (shouldHide) blurItem(item);
-        else if (item.dataset.lfHidden === '1') unblurItem(item);
+        else if (item.dataset.lfHidden === '1') unblurItem(item, { clearManual: true });
       });
       // Update blurred count in storage so popup can show it
       try {
         const blurredCount = findFeedItems().filter(i => i.dataset && i.dataset.lfHidden === '1').length;
         chrome.storage.local.set({ blurredCount });
+      } catch { /* best-effort */ }
+      // reposition overlays in case LinkedIn moved items
+      try {
+        findFeedItems().forEach(i => { if (i && i._lf_updateOverlay) i._lf_updateOverlay(); });
       } catch { /* best-effort */ }
     } catch (e) {
       console.error('LinkedIn Filter: applyFiltering error', e);
