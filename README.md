@@ -26,6 +26,8 @@ Privacy
 
 All keywords are stored locally in your browser via Chrome's storage API. No data is sent to external servers.
 
+For full privacy details and a policy suitable for the Chrome Web Store listing, see `PRIVACY.md`.
+
 License
 
 MIT — see `LICENSE` file.

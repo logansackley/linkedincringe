@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Privacy Policy — LinkedIn Cringe Blocker</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial; max-width: 760px; margin: 48px auto; line-height: 1.5; padding: 0 16px; color: #111; }
+      h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+      time { color: #666; font-size: 0.9rem; }
+      pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; background:#f6f8fa; padding:2px 6px; border-radius:4px }
+      footer { margin-top: 2rem; color:#555 }
+      ul { margin-left: 1.1rem }
+    </style>
+  </head>
+  <body>
+    <h1>Privacy Policy — LinkedIn Cringe Blocker</h1>
+    <p><time>Last updated: 2025-11-11</time></p>
+
+    <p>This privacy notice explains what data the <strong>LinkedIn Cringe Blocker</strong> extension stores and why. This extension runs locally in your browser and does not send your personal data to external servers.</p>
+
+    <h2>Summary</h2>
+    <ul>
+      <li>Data is stored only in your browser using Chrome's <code>chrome.storage.local</code> API.</li>
+      <li>No data is uploaded to external servers by the extension.</li>
+      <li>The extension requires permissions to run and interact with LinkedIn pages; these are explained below.</li>
+    </ul>
+
+    <h2>What the extension stores</h2>
+    <ul>
+      <li><strong>Keywords:</strong> an array of strings you add to filter or block posts. Stored under the key <code>keywords</code> in <code>chrome.storage.local</code>.</li>
+      <li><strong>Enabled flag:</strong> whether filtering is enabled (stored under the key <code>enabled</code>).</li>
+      <li><strong>Mode:</strong> the selected mode (<code>mode</code> = <code>blur</code> or <code>remove</code>).</li>
+      <li><strong>blurredCount:</strong> a small numeric count of how many posts are currently hidden; used only for the toolbar badge and the popup UI.</li>
+    </ul>
+
+    <h2>Why these permissions are requested</h2>
+    <ul>
+      <li><code>storage</code>: required to persist your keywords and settings locally so the extension remembers your filters across browser restarts. All stored data remains on your device.</li>
+      <li><code>activeTab</code>: used to message the currently active tab so the extension can instruct the content script to re-run filtering when you change settings from the popup or options UI.</li>
+      <li><code>scripting</code>: used to support programmatic injection or interaction of the content script when necessary (the extension primarily uses a content script declared in the manifest, but <code>scripting</code> enables safe programmatic operations under Manifest V3).</li>
+      <li><strong>Host permissions</strong> for <code>https://www.linkedin.com/*</code>: the extension only runs on LinkedIn pages to scan and hide/filter posts; we restrict host access to LinkedIn only. The content script reads DOM text to match against your keywords and applies visual changes (blur/remove) locally.</li>
+    </ul>
+
+    <h2>Data sharing and third parties</h2>
+    <p>The extension does not send keywords, page content, or any browsing data to third-party servers. No analytics, crash reporting, or telemetry is collected by the extension.</p>
+
+    <h2>Security</h2>
+    <p>Stored values are held in the browser profile area controlled by Chrome. Protect access to your browser profile to keep stored keywords private.</p>
+
+    <h2>How to view or delete stored data</h2>
+    <p>Open the extension options (click the extension icon → Open Options) to remove keywords or disable the extension. To manually clear stored data, open Chrome DevTools (Extensions → Inspect views → Service worker or content script), or use Chrome's Extensions page to uninstall the extension — this will remove the extension storage.</p>
+
+    <h2>Contact</h2>
+    <p>For questions or security/privacy concerns, contact: <a href="mailto:logansackley10@gmail.com">logansackley10@gmail.com</a></p>
+
+    <h2>Hosting this policy</h2>
+    <p>To include a privacy policy URL in the Chrome Web Store listing, host this HTML or the original markdown (for example using GitHub Pages) and provide the public URL in the store listing.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>Any future changes to how data is handled will be documented in this file and an updated date will be shown at the top.</p>
+
+    <footer>
+      <small>Generated from <code>PRIVACY.md</code>.</small>
+    </footer>
+  </body>
+</html>
